@@ -43,7 +43,7 @@ inline void draw_line(Framebuffer& fb, int x0, int y0, int x1, int y1, float z0,
             px = y;
             py = x;
         }
-        if(fb.depth_test(px, py, z)) {
+        if(fb.depth_test_and_write(px, py, z)) {
             fb.set_pixel(px, py, c);
         }
 
@@ -100,7 +100,7 @@ inline void draw_triangle(Framebuffer& fb, const Vec3& v0, const Vec3& v1, const
                 float w2 = e2 / area;    // (w0 + w1 + w2) = 1
                 float z = w0 * v0.z + w1 * v1.z + w2 * v2.z;
 
-                if(fb.depth_test(x, y, z)) {
+                if(fb.depth_test_and_write(x, y, z)) {
                     fb.set_pixel(x, y, c);
                 }
             }

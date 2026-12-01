@@ -44,7 +44,7 @@ public:
         }
     }
 
-    bool depth_test(int x, int y, float z) {
+    bool depth_test_and_write(int x, int y, float z) {
         if(x < 0 || y < 0 || x >= m_width || y >= m_height) {
             return false;
         }
