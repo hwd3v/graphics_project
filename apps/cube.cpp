@@ -30,7 +30,7 @@ int main() {
 
     Mat4 M = Mat4::identity();
     Mat4 V = Mat4::lookAt(Vec3(3, 2, 4), Vec3(0, 0, 0), Vec3(0, 1, 0));
-    Mat4 P = Mat4::perspective(Mat4::radians(60.0f), static_cast<float> (fb.width) / static_cast<float> (fb.height), 1.0f, 10.0f);
+    Mat4 P = Mat4::perspective(Mat4::radians(60.0f), static_cast<float> (fb.width()) / static_cast<float> (fb.height()), 1.0f, 10.0f);
 
     Mat4 mvp = P * V * M;
 

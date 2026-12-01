@@ -75,11 +75,11 @@ inline void draw_triangle(Framebuffer& fb, const Vec3& v0, const Vec3& v1, const
     if(min_y < 0) {
         min_y = 0;
     }
-    if(max_x >= fb.width) {
-        max_x = fb.width - 1;
+    if(max_x >= fb.width()) {
+        max_x = fb.width() - 1;
     }
-    if(max_y >= fb.height) {
-        max_y = fb.height - 1;
+    if(max_y >= fb.height()) {
+        max_y = fb.height() - 1;
     }
 
     float area = edge_function(v0, v1, v2);

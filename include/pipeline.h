@@ -24,8 +24,8 @@ inline Vec3 to_screen(const Vec4& clip, const Framebuffer& fb) {
     float y_ndc = clip.y / clip.w;
     float z_ndc = clip.z / clip.w;
 
-    float x_screen = (x_ndc + 1) * (static_cast<float> (fb.width) * 0.5f);
-    float y_screen = (1 - y_ndc) * (static_cast<float> (fb.height) * 0.5f);
+    float x_screen = (x_ndc + 1) * (static_cast<float> (fb.width()) * 0.5f);
+    float y_screen = (1 - y_ndc) * (static_cast<float> (fb.height()) * 0.5f);
     float z_screen = z_ndc;
 
     return Vec3(x_screen, y_screen, z_screen);

@@ -9,31 +9,30 @@ struct Color {
     uint8_t r, g, b;
 };
 
-struct Framebuffer {
+class Framebuffer {
+public:
     static constexpr float DEPTH_CLEAR = 1.0f;    // 搭配深度測試 z < depth：far plane（z = 1）以外的東西都不畫
     static constexpr uint8_t BG_GRAY = 0;
 
-    int width, height;
+    Framebuffer(int w, int h) : m_width(w), m_height(h), pixels(w * h * 3, 0), depth(w * h, DEPTH_CLEAR) {}
 
-    std::vector<uint8_t> pixels;
-    std::vector<float> depth;
-
-    Framebuffer(int w, int h) : width(w), height(h), pixels(w * h * 3, 0), depth(w * h, DEPTH_CLEAR) {}
+    int width() const { return m_width; }
+    int height() const { return m_height; }
 
     void set_pixel(int x, int y, Color c) {
-        if(x < 0 || y < 0 || x >= width || y >= height) {
+        if(x < 0 || y < 0 || x >= m_width || y >= m_height) {
             return;
         }
 
-        int index = (y * width + x) * 3;
+        int index = (y * m_width + x) * 3;
         pixels[index] = c.r;
         pixels[index + 1] = c.g;
         pixels[index + 2] = c.b;
     }
 
     void clear(Color c) {
-        for(int y = 0; y < height; y++) {
-            for(int x = 0; x < width; x++) {
+        for(int y = 0; y < m_height; y++) {
+            for(int x = 0; x < m_width; x++) {
                 set_pixel(x, y, c);
             }
         }
@@ -46,11 +45,11 @@ struct Framebuffer {
     }
 
     bool depth_test(int x, int y, float z) {
-        if(x < 0 || y < 0 || x >= width || y >= height) {
+        if(x < 0 || y < 0 || x >= m_width || y >= m_height) {
             return false;
         }
 
-        int index = y * width + x;
+        int index = y * m_width + x;
         if(z < depth[index]) {
             depth[index] = z;
             return true;
@@ -59,7 +58,7 @@ struct Framebuffer {
     }
 
     void write_depth_pgm(const char* filename) const {
-        std::vector<uint8_t> gray(width * height);
+        std::vector<uint8_t> gray(m_width * m_height);
 
         float z_min = std::numeric_limits<float>::infinity();
         float z_max = -std::numeric_limits<float>::infinity();
@@ -97,7 +96,7 @@ struct Framebuffer {
             return;
         }
 
-        fprintf(fp, "P5\n%d %d\n255\n", width, height);
+        fprintf(fp, "P5\n%d %d\n255\n", m_width, m_height);
 
         fwrite(gray.data(), 1, gray.size(), fp);
 
@@ -110,10 +109,16 @@ struct Framebuffer {
             return;
         }
 
-        fprintf(fp, "P6\n%d %d\n255\n", width, height);
+        fprintf(fp, "P6\n%d %d\n255\n", m_width, m_height);
 
         fwrite(pixels.data(), 1, pixels.size(), fp);
 
         fclose(fp);
     }
+
+private:
+    int m_width, m_height;
+
+    std::vector<uint8_t> pixels;
+    std::vector<float> depth;
 };
