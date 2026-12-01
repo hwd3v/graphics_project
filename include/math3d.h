@@ -50,6 +50,10 @@ struct Vec3 {
     }
 };
 
+inline Vec3 operator*(float s, const Vec3& v) {
+    return v * s;
+}
+
 struct Vec4 {
     float x, y, z, w;
 

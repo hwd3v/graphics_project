@@ -21,6 +21,11 @@ int main() {
     float y_pixel = (1 - y_ndc) * (HEIGHT * 0.5f);
     printf("w = %.2f\n", clip.w);
     printf("pixel = (%.2f, %.2f)\n", x_pixel, y_pixel);
+
+    Vec3 v1 = Vec3(1, 1, 1) * 2.0f;
+    Vec3 v2 = 2.0f * Vec3(1, 1, 1);
+    v1.print();
+    v2.print();
     return 0;
 }
 
