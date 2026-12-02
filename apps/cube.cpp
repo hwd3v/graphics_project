@@ -4,6 +4,7 @@
 #include "math3d.h"
 #include "mesh.h"
 #include "pipeline.h"
+#include "obj.h"
 
 bool check_winding(const Mesh& mesh) {    // 適用以原點為中心的凸形物體（三角形到原點的法向量）
     bool ok = true;
@@ -34,23 +35,7 @@ int main() {
 
     Mat4 mvp = P * V * M;
 
-    Mesh cube;
-
-    cube.vertices = {
-        {-1, -1, -1}, {1, -1, -1},
-        {-1, 1, -1}, {1, 1, -1},
-        {-1, -1, 1}, {1, -1, 1},
-        {-1, 1, 1}, {1, 1, 1}
-    };
-
-    cube.triangles = {
-        {0, 4, 6}, {0, 6, 2},    // -x
-        {4, 1, 5}, {4, 0, 1},    // -y
-        {0, 2, 3}, {0, 3, 1},    // -z
-        {1, 3, 7}, {1, 7, 5},    // +x
-        {6, 7, 3}, {6, 3, 2},    // +y
-        {4, 5, 7}, {4, 7, 6}     // +z
-    };
+    Mesh cube = load_obj("assets/cube.obj");
 
     if(!check_winding(cube)) {
         return 1;

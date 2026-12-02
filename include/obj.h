@@ -28,7 +28,7 @@ inline Mesh load_obj(const std::string& path) {
         else if(type == "f") {
             int a, b, c;
             iss >> a >> b >> c;
-            mesh.triangles.push_back(Tri{a, b, c});
+            mesh.triangles.push_back(Tri{a - 1, b - 1, c - 1});
         }
     }
 
