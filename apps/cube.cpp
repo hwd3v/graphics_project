@@ -35,7 +35,10 @@ int main() {
 
     Mat4 mvp = P * V * M;
 
-    Mesh cube = load_obj("assets/cube.obj");
+    Mesh cube;
+    if(!load_obj("assets/cube.obj", cube)) {
+        return 1;
+    }
 
     if(!check_winding(cube)) {
         return 1;

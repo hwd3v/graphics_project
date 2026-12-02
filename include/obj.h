@@ -10,9 +10,13 @@
 
 using Tri = std::array<int, 3>;
 
-inline Mesh load_obj(const std::string& path) {
-    Mesh mesh;
+inline bool load_obj(const std::string& path, Mesh& mesh) {
+    mesh = Mesh{};
     std::ifstream file(path);
+    if(!file) {
+        fprintf(stderr, "load_obj: cannot open %s\n", path.c_str());
+        return false;
+    }
     std::string line;
 
     while(std::getline(file, line)) {
@@ -32,5 +36,5 @@ inline Mesh load_obj(const std::string& path) {
         }
     }
 
-    return mesh;
+    return true;
 }
