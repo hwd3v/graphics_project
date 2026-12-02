@@ -3,7 +3,7 @@ CXXFLAGS = -std=c++17 -g -Wall -Wextra -Wpedantic -Wconversion -I include
 
 .PHONY: all clean
 
-all: build/cube build/zbuffer_test build/math3d_test build/line_test
+all: build/cube build/zbuffer_test build/math3d_test build/line_test build/obj_test
 
 build/cube: apps/cube.cpp include/math3d.h include/framebuffer.h include/raster.h include/mesh.h include/pipeline.h
 	mkdir -p build
@@ -20,6 +20,10 @@ build/math3d_test: tests/math3d_test.cpp include/math3d.h
 build/line_test: tests/line_test.cpp include/raster.h include/framebuffer.h
 	mkdir -p build
 	$(CXX) $(CXXFLAGS) tests/line_test.cpp -o build/line_test
+
+build/obj_test: tests/obj_test.cpp include/math3d.h include/obj.h include/mesh.h
+	mkdir -p build
+	$(CXX) $(CXXFLAGS) tests/obj_test.cpp -o build/obj_test
 
 clean:
 	rm -rf build
