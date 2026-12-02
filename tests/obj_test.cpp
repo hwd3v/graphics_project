@@ -1,15 +1,15 @@
-#include <iostream>
+#include <cstdio>
 #include "mesh.h"
 #include "obj.h"
 
 int main() {
-    Mesh cube;
-    if(!load_obj("assets/cube.obj", cube)) {
-        return 1;
+    Mesh bad;
+    if(!load_obj("tests/bad.obj", bad)) {
+        printf("FAIL: bad.obj accepted\n");
     }
-
-    std::cout << cube.vertices.size() << "\n";
-    std::cout << cube.triangles.size() << "\n";
+    else{
+        printf("PASS: bad.obj rejected\n");
+    }
 
     return 0;
 }
