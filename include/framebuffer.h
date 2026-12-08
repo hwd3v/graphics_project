@@ -10,6 +10,12 @@ struct Color {
 };
 
 class Framebuffer {
+private:
+    int m_width, m_height;
+
+    std::vector<uint8_t> pixels;
+    std::vector<float> depth;
+
 public:
     static constexpr float DEPTH_CLEAR = 1.0f;    // 搭配深度測試 z < depth：far plane（z = 1）以外的東西都不畫
     static constexpr uint8_t BG_GRAY = 0;
@@ -116,9 +122,5 @@ public:
         fclose(fp);
     }
 
-private:
-    int m_width, m_height;
-
-    std::vector<uint8_t> pixels;
-    std::vector<float> depth;
+    const uint8_t* data() const { return pixels.data(); }
 };
