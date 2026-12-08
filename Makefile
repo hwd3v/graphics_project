@@ -1,13 +1,18 @@
 CXX = g++
 CXXFLAGS = -std=c++17 -g -Wall -Wextra -Wpedantic -Wconversion -I include
+SDL_FLAGS = $(shell sdl2-config --cflags --libs)
 
 .PHONY: all clean
 
-all: build/cube build/zbuffer_test build/math3d_test build/line_test build/obj_test
+all: build/cube build/zbuffer_test build/math3d_test build/line_test build/obj_test build/viewer
 
 build/cube: apps/cube.cpp include/math3d.h include/framebuffer.h include/raster.h include/mesh.h include/pipeline.h include/obj.h
 	mkdir -p build
 	$(CXX) $(CXXFLAGS) apps/cube.cpp -o build/cube
+
+build/viewer: apps/viewer.cpp include/framebuffer.h include/math3d.h include/mesh.h include/pipeline.h include/obj.h include/sdl_wrap.h
+	mkdir -p build
+	$(CXX) $(CXXFLAGS) apps/viewer.cpp -o build/viewer $(SDL_FLAGS)
 
 build/zbuffer_test: tests/zbuffer_test.cpp include/math3d.h include/framebuffer.h include/raster.h
 	mkdir -p build
