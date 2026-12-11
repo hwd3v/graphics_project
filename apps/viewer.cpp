@@ -8,8 +8,7 @@
 #include <array>
 #include <iostream>
 
-bool check_winding(
-    const Mesh &mesh) { // 適用以原點為中心的凸形物體（三角形到原點的法向量）
+bool check_winding(const Mesh &mesh) { // 適用以原點為中心的凸形物體（三角形到原點的法向量）
   bool ok = true;
   for (size_t i = 0; i < mesh.triangles.size(); i++) {
     const Vec3 &a = mesh.vertices[mesh.triangles[i][0]];
