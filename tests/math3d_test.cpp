@@ -26,6 +26,12 @@ int main() {
     Vec3 v2 = 2.0f * Vec3(1, 1, 1);
     v1.print();
     v2.print();
+
+    Vec4 rY = Vec4::point(Vec3(1, 0, 0));
+    Mat4 rotY = Mat4::rotateY(Mat4::radians(90.0f));
+    Vec4 rY2 = rotY * rY;
+    rY2.print();
+
     return 0;
 }
 

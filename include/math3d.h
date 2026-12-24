@@ -112,6 +112,17 @@ struct Mat4 {
         return result;
     }
 
+    static Mat4 rotateY(float angle) {
+        Mat4 result = Mat4::identity();
+        float c = std::cos(angle);
+        float s = std::sin(angle);
+        result.m[0][0] = c;
+        result.m[0][2] = s;
+        result.m[2][0] = -s;
+        result.m[2][2] = c;
+        return result;
+    }
+
     static Mat4 rotateZ(float angle) {    // 旋轉矩陣（繞Z軸）
         Mat4 result = Mat4::identity();
         float c = std::cos(angle);
