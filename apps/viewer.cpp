@@ -92,6 +92,10 @@ int main() {
                 cam.pitch += static_cast<float>(e.motion.yrel) * 0.01f;
                 cam.pitch = std::clamp(cam.pitch, Mat4::radians(-89.0f), Mat4::radians(89.0f));
             }
+            if (e.type == SDL_MOUSEWHEEL) {
+                cam.radius += static_cast<float>(e.wheel.y) * 0.3f;
+                cam.radius = std::clamp(cam.radius, 2.8f, 8.2f);
+            }
         }
 
         Mat4 M = Mat4::identity();
