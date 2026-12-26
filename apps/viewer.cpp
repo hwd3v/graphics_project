@@ -31,7 +31,6 @@ int main() {
     Framebuffer fb(800, 600);
 
     OrbitCamera cam{5.385f, Mat4::radians(36.87f), Mat4::radians(21.8f)};
-    Mat4 V = Mat4::lookAt(cam.eye(), Vec3(0, 0, 0), Vec3(0, 1, 0));
     Mat4 P = Mat4::perspective(Mat4::radians(60.0f), 
                                static_cast<float>(fb.width()) / static_cast<float>(fb.height()), 1.0f, 10.0f);
 
@@ -87,14 +86,17 @@ int main() {
             if (e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_ESCAPE) {
                 running = false;
             }
+            if (e.type == SDL_MOUSEMOTION && (e.motion.state & SDL_BUTTON_LMASK)) {
+                cam.yaw -= static_cast<float>(e.motion.xrel) * 0.01f;
+            }
         }
 
-        float angle = (static_cast<float>(SDL_GetTicks()) / 1000) * Mat4::radians(45.0f);
-
-        Mat4 M = Mat4::rotateY(angle);
+        Mat4 M = Mat4::identity();
 
         fb.clear(Color{40, 40, 40});
         fb.clear_depth();
+
+        Mat4 V = Mat4::lookAt(cam.eye(), Vec3(0, 0, 0), Vec3(0, 1, 0));
 
         Mat4 mvp = P * V * M;
 
