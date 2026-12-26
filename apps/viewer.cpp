@@ -8,6 +8,7 @@
 #include <SDL2/SDL.h>
 #include <array>
 #include <iostream>
+#include <algorithm>
 
 bool check_winding(const Mesh& mesh) {    // 適用以原點為中心的凸形物體（三角形到原點的法向量）
     bool ok = true;
@@ -88,6 +89,8 @@ int main() {
             }
             if (e.type == SDL_MOUSEMOTION && (e.motion.state & SDL_BUTTON_LMASK)) {
                 cam.yaw -= static_cast<float>(e.motion.xrel) * 0.01f;
+                cam.pitch += static_cast<float>(e.motion.yrel) * 0.01f;
+                cam.pitch = std::clamp(cam.pitch, Mat4::radians(-89.0f), Mat4::radians(89.0f));
             }
         }
 
