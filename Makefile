@@ -10,7 +10,7 @@ build/cube: apps/cube.cpp include/math3d.h include/framebuffer.h include/raster.
 	mkdir -p build
 	$(CXX) $(CXXFLAGS) apps/cube.cpp -o build/cube
 
-build/viewer: apps/viewer.cpp include/framebuffer.h include/math3d.h include/mesh.h include/pipeline.h include/obj.h include/sdl_wrap.h
+build/viewer: apps/viewer.cpp include/framebuffer.h include/math3d.h include/mesh.h include/pipeline.h include/obj.h include/sdl_wrap.h include/camera.h
 	mkdir -p build
 	$(CXX) $(CXXFLAGS) apps/viewer.cpp -o build/viewer $(SDL_FLAGS)
 

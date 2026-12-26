@@ -4,6 +4,7 @@
 #include "obj.h"
 #include "pipeline.h"
 #include "sdl_wrap.h"
+#include "camera.h"
 #include <SDL2/SDL.h>
 #include <array>
 #include <iostream>
@@ -29,7 +30,8 @@ bool check_winding(const Mesh& mesh) {    // 適用以原點為中心的凸形�
 int main() {
     Framebuffer fb(800, 600);
 
-    Mat4 V = Mat4::lookAt(Vec3(3, 2, 4), Vec3(0, 0, 0), Vec3(0, 1, 0));
+    OrbitCamera cam{5.385f, Mat4::radians(36.87f), Mat4::radians(21.8f)};
+    Mat4 V = Mat4::lookAt(cam.eye(), Vec3(0, 0, 0), Vec3(0, 1, 0));
     Mat4 P = Mat4::perspective(Mat4::radians(60.0f), 
                                static_cast<float>(fb.width()) / static_cast<float>(fb.height()), 1.0f, 10.0f);
 
