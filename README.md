@@ -1,6 +1,6 @@
 # Software Rasterizer from Scratch
 
-A software rasterizer written in C and C++, built without any graphics libraries or APIs (no OpenGL, no Vulkan). Every pixel is computed by this code. Models are loaded from OBJ files. Rendered images are written to PPM and PGM files, and a viewer can show them in a window, using SDL2 only to display the finished framebuffer.
+A software rasterizer written in C and C++, built without any graphics libraries or APIs (no OpenGL, no Vulkan). Every pixel is computed by this code. Models are loaded from OBJ files. Rendered images are written to PPM and PGM files. There is also a real-time viewer with an orbit camera, which uses SDL2 only to open a window, read the mouse and keyboard, and display the finished framebuffer.
 
 ## Why
 
@@ -27,15 +27,15 @@ This is also a learning project for moving from C to C++. Stages 1–3 are writt
 | 4c | Projection: model → view → projection → viewport | C++ | Done |
 | 4d | First 3D cube | C++ | Done |
 | 5 | Back-face culling, Z-buffer, hidden-line wireframe, near-plane clipping | C++ | Done |
-| 5.5 | Real-time window and orbit camera (SDL2 for display only) | C++ | In progress: OBJ loading and a window are done, the orbit camera is next |
-| 6 | Lighting and textures | C++ | Planned |
-| 7 | Path tracer (based on *Ray Tracing in One Weekend*) | C++ | Planned |
+| 5.5 | OBJ loading, real-time window, orbit camera and frame time (SDL2 for window and input only) | C++ | Done |
+| 6 | Lighting and textures | C++ | Next |
+| 7 | Path tracer (based on *Ray Tracing in One Weekend*) | C++ | Paused |
 
 ## Project Layout
 
 ```
 graphics_project/
-├── include/   C++ headers: math, framebuffer, rasterizer, mesh, pipeline
+├── include/   C++ headers: math, framebuffer, rasterizer, mesh, pipeline, OBJ loader, camera, SDL2 wrappers
 ├── apps/      Demo programs
 ├── assets/    Model files (OBJ)
 ├── tests/     Test programs
@@ -55,6 +55,7 @@ graphics_project/
 | `mesh.h` | `Mesh`: vertices, triangles (as index triples) and one color per triangle |
 | `pipeline.h` | `draw_mesh`: transforms the vertices, clips against the near plane, culls back faces, then draws solid faces and the wireframe |
 | `obj.h` | `load_obj`: reads `v` and `f` lines from an OBJ file into a `Mesh`, and returns `false` for a missing file or a malformed line |
+| `camera.h` | `OrbitCamera`: turns a radius, a yaw and a pitch into the camera position (Stage 5.5) |
 | `sdl_wrap.h` | Small RAII wrappers around the SDL2 context, window, renderer and texture (Stage 5.5) |
 
 ### `apps/`
@@ -62,7 +63,7 @@ graphics_project/
 | File | Description | Output |
 |---|---|---|
 | `cube.cpp` | Loads the cube from `assets/cube.obj`, sets up the camera and draws it with `draw_mesh` | `cube.ppm` `cube.pgm` |
-| `viewer.cpp` | Renders the same cube and shows the framebuffer in an SDL2 window. Press Esc or close the window to quit | a window |
+| `viewer.cpp` | Renders the same cube in real time in an SDL2 window, with an orbit camera. The average frame time is shown in the title bar | a window |
 
 ### `tests/`
 
@@ -71,6 +72,7 @@ graphics_project/
 | `math3d_test.cpp` | Test driver for `math3d.h` | prints to terminal |
 | `line_test.cpp` | Checks the C++ `draw_line` against the C version with `cmp` | `line_test.ppm` |
 | `zbuffer_test.cpp` | Two intersecting triangles: Z-buffer vs. painter's algorithm | `zbuffer_test.ppm` `zbuffer_test_depth.pgm` |
+| `camera_test.cpp` | Prints the `OrbitCamera` position for a known radius, yaw and pitch | prints to terminal |
 | `obj_test.cpp` | Checks that `load_obj` rejects the malformed `bad.obj` | prints to terminal |
 
 ### `assets/`
@@ -92,16 +94,17 @@ graphics_project/
 
 Requires `gcc` / `g++` and `make` on Linux. The renderer itself uses no external libraries. Only the viewer needs SDL2 (on Debian or Ubuntu: `sudo apt install libsdl2-dev`), and `make` builds the viewer by default, so install SDL2 first or build the other targets one by one, for example `make build/cube`.
 
-The C++ demo and tests are built with `make`:
+The C++ demos and tests are built with `make`:
 
 ```bash
-make            # build the demo and all tests into build/
+make            # build the demos and all tests into build/
 make clean      # remove build/
 
 ./build/cube
+./build/viewer
 ./build/zbuffer_test
 ./build/obj_test
-./build/viewer
+./build/camera_test
 ```
 
 The C stages are not in the Makefile. Each one compiles on its own:
@@ -112,7 +115,26 @@ gcc -g -Wall -Wextra stages/edgefunction.c -o build/edgefunction
 ./build/edgefunction
 ```
 
-Run from the project root. Output images are written to the current directory.
+Run from the project root, because the programs load `assets/cube.obj` with a relative path. Output images are written to the current directory.
+
+### Viewer controls
+
+| Input | Action |
+|---|---|
+| Drag with the left mouse button | Move the camera around the cube |
+| Mouse wheel | Zoom |
+| Esc, or close the window | Quit |
+
+## Performance
+
+Time to render one frame of the cube at 800×600, on a laptop CPU, with a single thread:
+
+| Build | Frame time |
+|---|---|
+| No optimization (`-g`) | about 40 ms |
+| `-O2` | about 4 ms |
+
+This covers clearing the buffers, transforming the vertices and drawing the mesh. Showing the result with SDL2 is not included. The viewer is built with `-O2`. These numbers are the baseline for later stages.
 
 ## Design Decisions
 
@@ -145,6 +167,14 @@ Run from the project root. Output images are written to the current directory.
 - **The depth test lives in `Framebuffer`.** The depth index (`y * width + x`) is different from the pixel index (`(y * width + x) * 3`), so only the framebuffer needs to know the memory layout.
 - **Depth is interpolated linearly in screen space.** NDC z changes linearly across the screen, so barycentric weights can be used directly. Colors and texture coordinates cannot; they will need perspective-correct interpolation in Stage 6.
 - **Both culling and the Z-buffer are used.** Culling skips about half of the triangles for speed; the Z-buffer keeps the result correct when front faces overlap.
+
+### Camera and viewer
+
+- **The camera position is stored as radius, yaw and pitch, not as x, y, z.** Dragging and zooming then change one number each, and the distance to the cube stays the same while the camera moves around it.
+- **Pitch is limited to ±89°.** At 90° the view direction is parallel to the up vector, so `lookAt` cannot decide which way is right. Past 90° the image would flip.
+- **The radius is limited to 2.8–8.2.** The corners of the cube are √3 from its center, so this keeps the whole cube between the near plane (1) and the far plane (10).
+- **Color and depth are both cleared every frame.** Without clearing the color, old frames leave a trail. Without clearing the depth, the cube is hidden by its own earlier frames.
+- **SDL2 objects are wrapped in RAII classes that cannot be copied.** Each one is released exactly once. Each constructor takes the object it depends on, so they cannot be created in the wrong order.
 
 ### Wireframe
 
