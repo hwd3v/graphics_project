@@ -9,6 +9,7 @@
 #include <array>
 #include <iostream>
 #include <algorithm>
+#include <cstdio>
 
 bool check_winding(const Mesh& mesh) {    // 適用以原點為中心的凸形物體（三角形到原點的法向量）
     bool ok = true;
@@ -77,6 +78,9 @@ int main() {
         return 1;
     }
 
+    double total_ms = 0.0;
+    int frames = 0;
+
     bool running = true;
     while (running) {
         SDL_Event e;
@@ -98,6 +102,8 @@ int main() {
             }
         }
 
+        Uint64 start = SDL_GetPerformanceCounter();
+
         Mat4 M = Mat4::identity();
 
         fb.clear(Color{40, 40, 40});
@@ -109,6 +115,19 @@ int main() {
 
         draw_mesh(fb, cube, mvp);
 
+        Uint64 end = SDL_GetPerformanceCounter();
+        double ms = static_cast<double>(end - start) * 1000.0 / static_cast<double>(SDL_GetPerformanceFrequency());
+        total_ms += ms;
+        frames += 1;
+        if (frames >= 50) {
+            double avg = total_ms / frames;
+            char title[64];
+            snprintf(title, sizeof(title), "cube_viewer - %.2f ms", avg);
+            SDL_SetWindowTitle(win.get(), title);
+            total_ms = 0;
+            frames = 0;
+        }
+
         SDL_UpdateTexture(tex.get(), nullptr, fb.data(), fb.width() * 3);
         SDL_RenderClear(ren.get());
         SDL_RenderCopy(ren.get(), tex.get(), nullptr, nullptr);
@@ -116,5 +135,6 @@ int main() {
 
         SDL_Delay(16);
     }
+
     return 0;
 }
