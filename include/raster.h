@@ -63,7 +63,8 @@ inline bool is_back_facing(const Vec3& a, const Vec3& b, const Vec3& c) {
     return (edge_function(a, b, c) >= 0);    // 螢幕座標 y 朝下，從外面看 CCW 的正面在這裡會是負值，所以 >= 0 是背面
 }
 
-inline void draw_triangle(Framebuffer& fb, const Vec3& v0, const Vec3& v1, const Vec3& v2, Color c) {
+template <typename F>
+void draw_triangle(Framebuffer& fb, const Vec3& v0, const Vec3& v1, const Vec3& v2, F shade) {
     int max_x = static_cast<int> (std::max({v0.x, v1.x, v2.x}));
     int max_y = static_cast<int> (std::max({v0.y, v1.y, v2.y}));
     int min_x = static_cast<int> (std::min({v0.x, v1.x, v2.x}));
@@ -101,7 +102,7 @@ inline void draw_triangle(Framebuffer& fb, const Vec3& v0, const Vec3& v1, const
                 float z = w0 * v0.z + w1 * v1.z + w2 * v2.z;
 
                 if(fb.depth_test_and_write(x, y, z)) {
-                    fb.set_pixel(x, y, c);
+                    fb.set_pixel(x, y, shade());
                 }
             }
         }

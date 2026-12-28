@@ -14,12 +14,12 @@ int main() {
     Vec3 b1 = {100, 550, 0.9f};
     Vec3 b2 = {500, 550, -1};
 
-    draw_triangle(fb, a0, a1, a2, {255, 0, 0});
+    draw_triangle(fb, a0, a1, a2, []() { return Color{255, 0, 0}; });
 
 //    fb.clear_depth();
 
-    draw_triangle(fb, b0, b1, b2, {0, 255, 0});
-//    draw_triangle(fb, a0, a1, a2, {255, 0, 0});
+    draw_triangle(fb, b0, b1, b2, []() { return Color{0, 255, 0}; });
+//    draw_triangle(fb, a0, a1, a2, []() { return Color{255, 0, 0}; });
 
 //    fb.write_ppm("zbuffer_test_painter.ppm");
     fb.write_depth_pgm("zbuffer_test_depth.pgm");
