@@ -102,7 +102,7 @@ void draw_triangle(Framebuffer& fb, const Vec3& v0, const Vec3& v1, const Vec3& 
                 float z = w0 * v0.z + w1 * v1.z + w2 * v2.z;
 
                 if(fb.depth_test_and_write(x, y, z)) {
-                    fb.set_pixel(x, y, shade());
+                    fb.set_pixel(x, y, shade(w0, w1, w2));
                 }
             }
         }

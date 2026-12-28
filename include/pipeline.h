@@ -101,7 +101,7 @@ inline void draw_mesh(Framebuffer& fb, const Mesh& mesh, const Mat4& mvp) {
             }
 
             Color color = mesh.colors[t];
-            draw_triangle(fb, s[0], s[j], s[j + 1], [color]() { return color; });
+            draw_triangle(fb, s[0], s[j], s[j + 1], [color](float, float, float) { return color; });
         }
     }
 
