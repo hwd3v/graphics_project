@@ -73,6 +73,14 @@ inline std::vector<Vec4> clip_near(const Vec4& a, const Vec4& b, const Vec4& c) 
     return result;
 }
 
+inline bool checker(const Vec3& p) {
+    // + 0.01 是避免剛好落在格線上時，因為浮點誤差跳來跳去
+    int x = static_cast<int> (std::floor(p.x * 2 + 0.01f));
+    int y = static_cast<int> (std::floor(p.y * 2 + 0.01f));
+    int z = static_cast<int> (std::floor(p.z * 2 + 0.01f));
+    return (x + y + z) % 2 == 0;
+}
+
 inline void draw_mesh(Framebuffer& fb, const Mesh& mesh, const Mat4& mvp) {
     std::vector<Vec4> clip_coords (mesh.vertices.size());
 
@@ -94,11 +102,17 @@ inline void draw_mesh(Framebuffer& fb, const Mesh& mesh, const Mat4& mvp) {
         }
 
         std::vector<Vec3> s;
+        std::vector<float> inv_w;
         for(const Vec4& p : poly) {
             s.push_back(to_screen(p, fb));
+            inv_w.push_back(1.0f / p.w);
         }
 
-        Vec3 n = face_normal(mesh.vertices[mesh.triangles[t][0]], mesh.vertices[mesh.triangles[t][1]], mesh.vertices[mesh.triangles[t][2]]);
+        Vec3 a = mesh.vertices[mesh.triangles[t][0]];
+        Vec3 b = mesh.vertices[mesh.triangles[t][1]];
+        Vec3 c = mesh.vertices[mesh.triangles[t][2]];
+
+        Vec3 n = face_normal(a, b, c);
 
         float brightness = AMBIENT + (1 - AMBIENT) * diffuse(n, light);
 
@@ -114,7 +128,21 @@ inline void draw_mesh(Framebuffer& fb, const Mesh& mesh, const Mat4& mvp) {
                 continue;
             }
 
-            draw_triangle(fb, s[0], s[j], s[j + 1], [color](float, float, float) { return color; });
+            float i0 = inv_w[0];
+            float i1 = inv_w[j];
+            float i2 = inv_w[j + 1];
+
+            draw_triangle(fb, s[0], s[j], s[j + 1],
+                          [color, a, b, c, i0, i1, i2](float w0, float w1, float w2){
+                                Vec3 weight = perspective_weights(w0, w1, w2, i0, i1, i2);
+                                Vec3 p = weight.x * a + weight.y * b + weight.z * c;
+                                if (checker(p)) {
+                                    return color;
+                                }
+                                else {
+                                    return Color{255, 255, 255};
+                                }
+                          });
         }
     }
 
