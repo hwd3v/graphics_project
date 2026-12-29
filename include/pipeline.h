@@ -6,6 +6,7 @@
 #include "raster.h"
 #include "math3d.h"
 #include "mesh.h"
+#include "lighting.h"
 
 constexpr bool CULLING = true;
 constexpr float LINE_DEPTH_BIAS = 0.01f;    // 太小會 z-fighting，太大背面的線會從角落透出來
@@ -95,12 +96,23 @@ inline void draw_mesh(Framebuffer& fb, const Mesh& mesh, const Mat4& mvp) {
             s.push_back(to_screen(p, fb));
         }
 
+        Vec3 light = {0, 1, 0};
+        Vec3 n = face_normal(mesh.vertices[mesh.triangles[t][0]], mesh.vertices[mesh.triangles[t][1]], mesh.vertices[mesh.triangles[t][2]]);
+
+        float brightness = diffuse(n, light);
+
+        Color base = mesh.colors[t];
+        Color color = {
+            static_cast<uint8_t>(base.r * brightness),
+            static_cast<uint8_t>(base.g * brightness),
+            static_cast<uint8_t>(base.b * brightness)
+        };
+
         for(size_t j = 1; j + 1 < s.size(); j++) {
             if(CULLING && is_back_facing(s[0], s[j], s[j + 1])) {
                 continue;
             }
 
-            Color color = mesh.colors[t];
             draw_triangle(fb, s[0], s[j], s[j + 1], [color](float, float, float) { return color; });
         }
     }
