@@ -10,6 +10,7 @@
 
 constexpr bool CULLING = true;
 constexpr float LINE_DEPTH_BIAS = 0.01f;    // 太小會 z-fighting，太大背面的線會從角落透出來
+constexpr float AMBIENT = 0.2f;
 
 inline void draw_edge(Framebuffer& fb, const Vec3& p, const Vec3& q, Color c) {
     int x0 = static_cast<int> (std::floor(p.x));
@@ -99,7 +100,7 @@ inline void draw_mesh(Framebuffer& fb, const Mesh& mesh, const Mat4& mvp) {
         Vec3 light = {0, 1, 0};
         Vec3 n = face_normal(mesh.vertices[mesh.triangles[t][0]], mesh.vertices[mesh.triangles[t][1]], mesh.vertices[mesh.triangles[t][2]]);
 
-        float brightness = diffuse(n, light);
+        float brightness = AMBIENT + (1 - AMBIENT) * diffuse(n, light);
 
         Color base = mesh.colors[t];
         Color color = {
