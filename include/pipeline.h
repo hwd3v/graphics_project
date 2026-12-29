@@ -117,12 +117,8 @@ inline void draw_mesh(Framebuffer& fb, const Mesh& mesh, const Mat4& mvp) {
         float brightness = AMBIENT + (1 - AMBIENT) * diffuse(n, light);
 
         Color base = mesh.colors[t];
-        Color color = {
-            static_cast<uint8_t>(base.r * brightness),
-            static_cast<uint8_t>(base.g * brightness),
-            static_cast<uint8_t>(base.b * brightness)
-        };
-
+        Color color = scale_color(base, brightness);
+        Color white = scale_color(Color{255, 255, 255}, brightness);
         for(size_t j = 1; j + 1 < s.size(); j++) {
             if(CULLING && is_back_facing(s[0], s[j], s[j + 1])) {
                 continue;
@@ -133,14 +129,14 @@ inline void draw_mesh(Framebuffer& fb, const Mesh& mesh, const Mat4& mvp) {
             float i2 = inv_w[j + 1];
 
             draw_triangle(fb, s[0], s[j], s[j + 1],
-                          [color, a, b, c, i0, i1, i2](float w0, float w1, float w2){
+                          [color, white,  a, b, c, i0, i1, i2](float w0, float w1, float w2){
                                 Vec3 weight = perspective_weights(w0, w1, w2, i0, i1, i2);
                                 Vec3 p = weight.x * a + weight.y * b + weight.z * c;
                                 if (checker(p)) {
                                     return color;
                                 }
                                 else {
-                                    return Color{255, 255, 255};
+                                    return white;
                                 }
                           });
         }
