@@ -63,6 +63,12 @@ inline bool is_back_facing(const Vec3& a, const Vec3& b, const Vec3& c) {
     return (edge_function(a, b, c) >= 0);    // 螢幕座標 y 朝下，從外面看 CCW 的正面在這裡會是負值，所以 >= 0 是背面
 }
 
+inline Vec3 perspective_weights(float w0, float w1, float w2, float inv0, float inv1, float inv2) {
+    Vec3 weighted = Vec3(w0 * inv0, w1 * inv1, w2 * inv2);
+    float inv_sum = 1 / (weighted.x + weighted.y + weighted.z);
+    return weighted * inv_sum;
+}
+
 template <typename F>
 void draw_triangle(Framebuffer& fb, const Vec3& v0, const Vec3& v1, const Vec3& v2, F shade) {
     int max_x = static_cast<int> (std::max({v0.x, v1.x, v2.x}));
