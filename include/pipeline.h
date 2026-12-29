@@ -82,6 +82,7 @@ inline void draw_mesh(Framebuffer& fb, const Mesh& mesh, const Mat4& mvp) {
         clip_coords[i] = clip;
     }
 
+    Vec3 light = Vec3(1, 2, 3).normalize();
     for(size_t t = 0; t < mesh.triangles.size(); t++) {
         const Vec4& ca = clip_coords[mesh.triangles[t][0]];
         const Vec4& cb = clip_coords[mesh.triangles[t][1]];
@@ -97,7 +98,6 @@ inline void draw_mesh(Framebuffer& fb, const Mesh& mesh, const Mat4& mvp) {
             s.push_back(to_screen(p, fb));
         }
 
-        Vec3 light = {0, 1, 0};
         Vec3 n = face_normal(mesh.vertices[mesh.triangles[t][0]], mesh.vertices[mesh.triangles[t][1]], mesh.vertices[mesh.triangles[t][2]]);
 
         float brightness = AMBIENT + (1 - AMBIENT) * diffuse(n, light);
