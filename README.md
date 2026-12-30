@@ -10,6 +10,12 @@ This is also a learning project for moving from C to C++. Stages 1–3 are writt
 
 ## Result
 
+![Lit cube with a perspective-correct checkerboard](images/stage6_checkerboard.png)
+
+The cube in the real-time viewer (Stage 6). Each face has its own brightness, and the checkerboard stays straight across the diagonal of each face.
+
+Earlier output, before lighting (Stage 5):
+
 | Color | Depth buffer |
 |---|---|
 | ![Cube](images/cube_solid.png) | ![Cube depth](images/cube_depth.png) |
@@ -28,14 +34,14 @@ This is also a learning project for moving from C to C++. Stages 1–3 are writt
 | 4d | First 3D cube | C++ | Done |
 | 5 | Back-face culling, Z-buffer, hidden-line wireframe, near-plane clipping | C++ | Done |
 | 5.5 | OBJ loading, real-time window, orbit camera and frame time (SDL2 for window and input only) | C++ | Done |
-| 6 | Lighting and textures | C++ | Next |
+| 6 | Per-pixel shading function, flat lighting, perspective-correct interpolation | C++ | Done |
 | 7 | Path tracer (based on *Ray Tracing in One Weekend*) | C++ | Paused |
 
 ## Project Layout
 
 ```
 graphics_project/
-├── include/   C++ headers: math, framebuffer, rasterizer, mesh, pipeline, OBJ loader, camera, SDL2 wrappers
+├── include/   C++ headers: math, framebuffer, rasterizer, lighting, mesh, pipeline, OBJ loader, camera, SDL2 wrappers
 ├── apps/      Demo programs
 ├── assets/    Model files (OBJ)
 ├── tests/     Test programs
@@ -51,9 +57,10 @@ graphics_project/
 |---|---|
 | `math3d.h` | `Vec3`, `Vec4`, `Mat4` and transform matrices (Stage 4) |
 | `framebuffer.h` | C++ framebuffer (`std::vector`), depth buffer and depth test, PPM and PGM writers (Stage 5) |
-| `raster.h` | `draw_line` (Bresenham with depth test), `draw_triangle` (edge functions with depth test), `is_back_facing` (Stage 5) |
+| `raster.h` | `draw_line` (Bresenham with depth test), `draw_triangle` (edge functions with depth test, calls a shading function for each visible pixel), `is_back_facing`, `perspective_weights` (Stages 5–6) |
+| `lighting.h` | `face_normal`, `diffuse` (Lambert), `scale_color` (Stage 6) |
 | `mesh.h` | `Mesh`: vertices, triangles (as index triples) and one color per triangle |
-| `pipeline.h` | `draw_mesh`: transforms the vertices, clips against the near plane, culls back faces, then draws solid faces and the wireframe |
+| `pipeline.h` | `draw_mesh`: transforms the vertices, clips against the near plane, culls back faces, then draws the lit checkerboard faces and the wireframe |
 | `obj.h` | `load_obj`: reads `v` and `f` lines from an OBJ file into a `Mesh`, and returns `false` for a missing file or a malformed line |
 | `camera.h` | `OrbitCamera`: turns a radius, a yaw and a pitch into the camera position (Stage 5.5) |
 | `sdl_wrap.h` | Small RAII wrappers around the SDL2 context, window, renderer and texture (Stage 5.5) |
@@ -72,6 +79,8 @@ graphics_project/
 | `math3d_test.cpp` | Test driver for `math3d.h` | prints to terminal |
 | `line_test.cpp` | Checks the C++ `draw_line` against the C version with `cmp` | `line_test.ppm` |
 | `zbuffer_test.cpp` | Two intersecting triangles: Z-buffer vs. painter's algorithm | `zbuffer_test.ppm` `zbuffer_test_depth.pgm` |
+| `lighting_test.cpp` | Checks the direction of `face_normal`, and `diffuse` for light from the front, from behind and at 45° | prints to terminal |
+| `perspective_test.cpp` | Checks `perspective_weights` against a midpoint calculated by hand | prints to terminal |
 | `camera_test.cpp` | Prints the `OrbitCamera` position for a known radius, yaw and pitch | prints to terminal |
 | `obj_test.cpp` | Checks that `load_obj` rejects the malformed `bad.obj` | prints to terminal |
 
@@ -105,6 +114,8 @@ make clean      # remove build/
 ./build/zbuffer_test
 ./build/obj_test
 ./build/camera_test
+./build/lighting_test
+./build/perspective_test
 ```
 
 The C stages are not in the Makefile. Each one compiles on its own:
@@ -129,12 +140,14 @@ Run from the project root, because the programs load `assets/cube.obj` with a re
 
 Time to render one frame of the cube at 800×600, on a laptop CPU, with a single thread:
 
-| Build | Frame time |
-|---|---|
-| No optimization (`-g`) | about 40 ms |
-| `-O2` | about 4 ms |
+| Version | Build | Frame time |
+|---|---|---|
+| Stage 5.5: solid colors | No optimization (`-g`) | about 40 ms |
+| Stage 5.5: solid colors | `-O2` | about 4 ms |
+| Stage 6: flat lighting | `-O2` | about 4.5 ms |
+| Stage 6: lighting and perspective-correct checkerboard | `-O2` | about 10 ms |
 
-This covers clearing the buffers, transforming the vertices and drawing the mesh. Showing the result with SDL2 is not included. The viewer is built with `-O2`. These numbers are the baseline for later stages.
+This covers clearing the buffers, transforming the vertices and drawing the mesh. Showing the result with SDL2 is not included. The viewer is built with `-O2`. The camera angle was not exactly the same each time, so small differences do not mean much. Most of the extra time in Stage 6 is spent on per-pixel work: correcting the weights and choosing the checkerboard color.
 
 ## Design Decisions
 
@@ -165,8 +178,18 @@ This covers clearing the buffers, transforming the vertices and drawing the mesh
 
 - **The depth buffer is cleared to 1.0 (the far plane).** A pixel is written only if `z < depth`, so anything at or beyond the far plane is not drawn.
 - **The depth test lives in `Framebuffer`.** The depth index (`y * width + x`) is different from the pixel index (`(y * width + x) * 3`), so only the framebuffer needs to know the memory layout.
-- **Depth is interpolated linearly in screen space.** NDC z changes linearly across the screen, so barycentric weights can be used directly. Colors and texture coordinates cannot; they will need perspective-correct interpolation in Stage 6.
+- **Depth is interpolated linearly in screen space.** NDC z changes linearly across the screen, so barycentric weights can be used directly. Surface positions, colors and texture coordinates cannot; they need perspective-correct interpolation (see below).
 - **Both culling and the Z-buffer are used.** Culling skips about half of the triangles for speed; the Z-buffer keeps the result correct when front faces overlap.
+
+### Shading and lighting
+
+- **`draw_triangle` takes a function, not a color.** It is a template that calls `shade(w0, w1, w2)` with the barycentric weights of the pixel. The rasterizer decides which pixels to draw, and the caller decides their color, usually with a lambda.
+- **The shading function is called after the depth test.** Hidden pixels never need a color, so no time is spent on them.
+- **Normals are computed from the original vertices, not from screen coordinates.** Projection changes the shape of a triangle, so a normal computed on screen would point in the wrong direction.
+- **Brightness is `ambient + (1 - ambient) * max(0, dot(n, l))`.** `n` is the face normal and `l` points from the surface to the light. The dot product is negative when the light is behind the face, so it is clamped to 0. The two parts add up to at most 1, so a color never goes above 255.
+- **Weights are corrected with `1 / w`.** The middle of an edge on screen is not the middle of the edge in 3D, because the near half looks bigger. Each weight is multiplied by the `1 / w` of its vertex, then divided by the sum. Without this, the lines of the checkerboard bend at the diagonal of each face.
+- **The checkerboard is computed from the position on the cube.** It needs no texture file, and it makes interpolation errors easy to see.
+- **Known limitation:** the positions used for the checkerboard are not clipped, so the pattern would be wrong on a triangle cut by the near plane. The radius limit in the viewer prevents this.
 
 ### Camera and viewer
 
