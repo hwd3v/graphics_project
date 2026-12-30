@@ -4,7 +4,7 @@ SDL_FLAGS = $(shell sdl2-config --cflags --libs)
 
 .PHONY: all clean
 
-all: build/cube build/zbuffer_test build/math3d_test build/line_test build/obj_test build/viewer build/camera_test
+all: build/cube build/zbuffer_test build/math3d_test build/line_test build/obj_test build/viewer build/camera_test build/lighting_test build/perspective_test
 
 build/cube: apps/cube.cpp include/math3d.h include/framebuffer.h include/raster.h include/mesh.h include/pipeline.h include/obj.h
 	mkdir -p build
@@ -33,6 +33,14 @@ build/obj_test: tests/obj_test.cpp include/math3d.h include/obj.h include/mesh.h
 build/camera_test: tests/camera_test.cpp include/camera.h include/math3d.h
 	mkdir -p build
 	$(CXX) $(CXXFLAGS) tests/camera_test.cpp -o build/camera_test
+
+build/lighting_test: tests/lighting_test.cpp include/lighting.h
+	mkdir -p build
+	$(CXX) $(CXXFLAGS) tests/lighting_test.cpp -o build/lighting_test
+
+build/perspective_test: tests/perspective_test.cpp include/raster.h
+	mkdir -p build
+	$(CXX) $(CXXFLAGS) tests/perspective_test.cpp -o build/perspective_test
 
 clean:
 	rm -rf build

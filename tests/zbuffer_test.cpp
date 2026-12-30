@@ -21,7 +21,7 @@ int main() {
     draw_triangle(fb, b0, b1, b2, [](float, float, float) { return Color{0, 255, 0}; });
 //    draw_triangle(fb, a0, a1, a2, [](float, float, float) { return Color{255, 0, 0}; });
 
-//    fb.write_ppm("zbuffer_test_painter.ppm");
+    fb.write_ppm("zbuffer_test_painter.ppm");
     fb.write_depth_pgm("zbuffer_test_depth.pgm");
 
     return 0;
